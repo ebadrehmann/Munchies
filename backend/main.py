@@ -1,24 +1,16 @@
+import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from database import Base, SessionLocal, engine
+from database import get_db, initialize_database
 from models import DashboardMessage
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-
-    with SessionLocal() as db:
-        message = db.scalar(select(DashboardMessage).limit(1))
-        if message is None:
-            db.add(DashboardMessage(message="Hello from SQLite"))
-            db.commit()
-
+    initialize_database()
     yield
 
 
@@ -32,14 +24,12 @@ app.add_middleware(
 )
 
 
-def get_db():
-    with SessionLocal() as db:
-        yield db
-
-
 @app.get("/api/dashboard")
-def dashboard(db: Session = Depends(get_db)):
-    message = db.scalar(select(DashboardMessage).limit(1))
-    if message is None:
+def dashboard(db: sqlite3.Connection = Depends(get_db)):
+    row = db.execute(
+        "SELECT id, message FROM dashboard_messages LIMIT 1"
+    ).fetchone()
+    if row is None:
         raise HTTPException(status_code=404, detail="Dashboard message not found")
+    message = DashboardMessage(id=row["id"], message=row["message"])
     return {"message": message.message}

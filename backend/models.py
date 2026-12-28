@@ -1,11 +1,11 @@
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
+from dataclasses import dataclass
 
 
-class DashboardMessage(Base):
-    __tablename__ = "dashboard_messages"
+@dataclass(frozen=True)
+class DashboardMessage:
+    id: int
+    message: str
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    message: Mapped[str] = mapped_column(String(200))
+
+class User:
+    pass
